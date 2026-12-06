@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nhắn Nhanh</title>
+<style>
+:root{--bg:#fff;--fg:#111;--sub:#777;--line:#e5e5ea;--them:#ececf1;--me:#6c4cf1}
+@media (prefers-color-scheme:dark){:root{--bg:#101014;--fg:#f2f2f2;--sub:#999;--line:#2a2a30;--them:#26262d}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100dvh;display:flex;justify-content:center}
+#app{width:100%;max-width:420px;height:100%;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+[hidden]{display:none!important}
+header{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+h1{font-size:28px}h2{font-size:17px}
+button{font:inherit;border:0;background:none;color:var(--me);cursor:pointer}
+#search{margin:10px 16px;padding:10px 14px;border-radius:12px;border:0;background:var(--them);color:var(--fg);font:inherit}
+#list,#messages{flex:1;overflow-y:auto}
+.row{display:flex;gap:12px;align-items:center;width:100%;padding:12px 16px;color:var(--fg);text-align:left;border-bottom:1px solid var(--line)}
+.avatar{width:46px;height:46px;border-radius:50%;background:var(--me);color:#fff;display:grid;place-items:center;font-weight:600;flex:none}
+.info{flex:1;min-width:0}
+.preview{color:var(--sub);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.time{color:var(--sub);font-size:12px}
+#messages{padding:14px;display:flex;flex-direction:column;gap:6px}
+.bubble{max-width:76%;padding:9px 14px;border-radius:20px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap;animation:pop .18s ease-out}
+.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.them{align-self:flex-start;background:var(--them);border-bottom-left-radius:6px}
+.typing{color:var(--sub);font-style:italic}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+form{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+#input{flex:1;min-width:0;padding:10px 14px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+#send{background:var(--me);color:#fff;border-radius:22px;padding:0 16px}
+.row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#peek{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px}
+.card{width:100%;max-width:340px;background:var(--bg);border-radius:20px;overflow:hidden;animation:pop .18s ease-out}
+#peekName{padding:12px 16px;border-bottom:1px solid var(--line)}
+#peekMessages{max-height:50dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:12px;display:flex;flex-direction:column;gap:6px}
+.card button.danger{color:#d92d20}
+.card button{display:block;width:100%;padding:13px;border-top:1px solid var(--line)}
+.swipe{position:relative;overflow:hidden;flex:none}
+.swipe span.action{position:absolute;inset:0;background:#e08a00;color:#fff;display:flex;align-items:center;justify-content:flex-end;padding-right:20px;font-weight:600}
+.swipe .row{position:relative;background:var(--bg);touch-action:pan-y;transition:transform .18s}
+#toggle{margin-left:auto}
+#stories{display:flex;gap:14px;overflow-x:auto;padding:4px 16px 10px;flex:none}
+.story{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--fg);font-size:12px;width:62px;flex:none}
+.story .avatar{width:56px;height:56px;font-size:20px;outline:3px solid var(--me);outline-offset:2px;margin-top:5px}
+.story.new .avatar{outline:0;background:var(--them);color:var(--fg);position:relative}
+.story.new .avatar::after{content:'+';position:absolute;right:-2px;bottom:-2px;width:18px;height:18px;border-radius:50%;background:var(--me);color:#fff;border:2px solid var(--bg);font:700 14px/13px system-ui,sans-serif;text-align:center}
+.full{position:fixed;inset:0;z-index:10;margin:0 auto;max-width:420px;background:#17131f;color:#fff;display:flex;flex-direction:column;padding:16px;gap:12px}
+.full button{color:#fff;padding:10px}
+#storyText{resize:none;height:110px;border-radius:14px;border:0;padding:12px;font:inherit}
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;font-size:24px;overflow:auto;overflow-wrap:anywhere}
+.stage img,#storyPreview{max-width:100%;max-height:70%;object-fit:contain;border-radius:14px}
+#storyPreview{max-height:35dvh}
+#post{background:var(--me);border-radius:22px}
+#search{border-radius:22px}
+.row{border-bottom:0}
+.row .avatar{width:56px;height:56px;position:relative}
+.row .avatar.on::after,.online.on::after{content:'';position:absolute;right:1px;bottom:1px;width:14px;height:14px;border-radius:50%;background:#31c45a;border:2px solid var(--bg)}
+.online{position:relative}
+nav{display:flex;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:10px;color:var(--sub);font-size:13px}
+nav button.on{color:var(--me);font-weight:600}
+#chat header .avatar{width:36px;height:36px}
+#send{min-width:52px}
+#home{position:relative}
+#list{padding-bottom:100px}
+nav{position:absolute;left:24px;right:24px;bottom:calc(14px + env(safe-area-inset-bottom));padding:6px;gap:6px;border-radius:36px;overflow:hidden;isolation:isolate;
+  background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 45%,rgba(140,120,255,.14));
+  -webkit-backdrop-filter:blur(10px) saturate(190%);backdrop-filter:blur(10px) saturate(190%);
+  border:1px solid rgba(160,160,180,.28);
+  box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 1px 1px rgba(255,255,255,.75),inset 0 -1px 2px rgba(255,255,255,.3)}
+nav button{border-radius:30px;padding:8px;color:var(--fg);transition:transform .25s cubic-bezier(.3,1.8,.5,1),background .2s}
+nav button.on{background:rgba(130,110,250,.18);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 2px 8px rgba(0,0,0,.08)}
+nav button:active{transform:scale(.9)}
+nav::before{content:'';position:absolute;z-index:-1;top:9px;bottom:9px;left:12px;width:calc((100% - 24px)/3 - 12px);border-radius:30px;background:rgba(130,110,250,.18);box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 2px 8px rgba(0,0,0,.08);transition:transform .45s cubic-bezier(.34,1.35,.64,1)}
+nav::before{transform:translateX(calc(var(--i,0) * (100% + 18px)))}
+nav button.on{background:none;box-shadow:none}
+nav button{transition:transform .25s cubic-bezier(.3,1.8,.5,1),color .3s}
+@media (prefers-reduced-motion:reduce){nav::before{transition:none}}
+nav{touch-action:none;user-select:none;-webkit-user-select:none}
+nav.dragging::before{transition:none;transform:translateX(var(--x))}
+nav button{min-width:0;font-size:12px;padding:8px 0}
+#panel{flex:1;overflow-y:auto;padding-bottom:100px}
+:root[data-theme=light]{--bg:#fff;--fg:#111;--sub:#777;--line:#e5e5ea;--them:#ececf1;color-scheme:light}
+:root[data-theme=dark]{--bg:#101014;--fg:#f2f2f2;--sub:#999;--line:#2a2a30;--them:#26262d;color-scheme:dark}
+.row .avatar.mine::after{display:none}
+.avatar.big{width:96px;height:96px;font-size:36px;margin:8px auto}
+.pageBtn{display:block;width:100%;padding:14px 16px;text-align:left}
+.pageBtn.danger{color:#d92d20}
+.field{display:block;width:calc(100% - 32px);margin:8px 16px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+.bubble{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;flex:none}
+.bubble[data-react]{margin-bottom:12px}
+.bubble[data-react]::after{content:attr(data-react);position:absolute;right:6px;bottom:-12px;font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 4px}
+.reacts{display:flex;gap:2px;flex:none;align-self:center;background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.reacts button{font-size:22px;padding:2px 6px}
+.status{align-self:flex-end;font-size:11px;color:var(--sub)}
+#menu{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.4);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;padding:16px}
+#menu .card{max-width:388px}
+#menu .reacts{align-self:center}
+#menuText{padding:12px 16px;color:var(--sub);max-height:20dvh;overflow:auto;overflow-wrap:anywhere}
+#replyBar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-top:1px solid var(--line);font-size:13px}
+#replyText{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}
+.quote{display:block;font-size:12px;opacity:.75;border-left:3px solid currentColor;padding-left:6px;margin-bottom:4px;max-height:3em;overflow:hidden}
+#menu{padding:0;gap:12px}
+#menu .card{display:contents}
+#menuReacts{margin-top:auto}
+#menuText{max-width:min(80%,340px);flex:none;margin-bottom:auto;background:var(--them);color:var(--fg);border-radius:20px;animation:pop .18s ease-out}
+#menuActions{width:100%;max-width:420px;flex:none;max-height:60dvh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#menuActions.bar{display:grid;grid-template-columns:repeat(4,1fr)}
+#menuActions.bar button{border:0;white-space:pre-line;font-size:13px;line-height:1.8;padding:8px 2px;color:var(--fg)}
+#menuActions.bar button.danger{color:#d92d20}
+@keyframes up{from{transform:translateY(100%)}}
+#menu{justify-content:flex-end}
+#menu #menuReacts{position:absolute;margin:0;animation:none}
+.reacts button{transition:transform .15s}
+.reacts button:hover,.reacts button:active{transform:scale(1.3)}
+#menu #menuText{position:absolute;margin:0;max-width:none;overflow:hidden;padding:9px 14px;line-height:1.35;white-space:pre-wrap;animation:none}
+#menu #menuText.me{background:var(--me);color:#fff}
+#back{font-size:40px;line-height:1;width:36px;height:40px;padding:0 0 5px;flex:none}
+#chatAvatar.online::after{width:9px;height:9px;right:-1px;bottom:-1px}
+.callBtn{font-size:22px;padding:4px 6px;flex:none}
+#voiceCall{margin-left:auto}
+#name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#call{z-index:11;align-items:center;justify-content:space-between;text-align:center;padding:48px 16px 32px}
+#callAvatar{width:110px;height:110px;font-size:44px;margin:0 auto 14px}
+#selfView{position:absolute;z-index:1;top:16px;right:16px;width:96px;height:136px;object-fit:cover;border-radius:16px;transform:scaleX(-1);background:#000;box-shadow:0 6px 18px rgba(0,0,0,.4);touch-action:none;cursor:grab}
+#callNote{font-size:12px;opacity:.7}
+#callActions{display:flex;gap:18px;justify-content:center;width:100%}
+#call #callActions button{flex:none;width:52px;height:52px;border-radius:50%;padding:0;background:rgba(255,255,255,.16);font-size:21px}
+#call #callActions button[aria-pressed=true]{background:#fff;color:#17131f}
+#call #callActions #hangUp{background:#e5372a}
+.callBtn svg{width:25px;height:25px;display:block}
+#callActions svg{width:25px;height:25px;display:block;margin:auto}
+nav svg{width:22px;height:22px;vertical-align:middle}
+nav{transform-origin:50% 100%;transition:transform .35s cubic-bezier(.22,1,.36,1),opacity .35s}
+nav.mini{transform:scale(.8);opacity:.5}
+#auth{z-index:20;justify-content:center}
+#auth h1{text-align:center}
+#auth .field{width:100%;margin:0}
+#authSubmit{background:var(--me);border-radius:22px;padding:12px}
+#authError{color:#ff8a80;min-height:1.2em;font-size:14px}
+#authSwitch{color:#cbbdff}
+.row.unread .preview{color:var(--fg);font-weight:600}
+.row.unread::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--me);flex:none}
+.sectionTitle{padding:10px 16px 4px;color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="screen" id="home">
+    <header><h1 id="title">Đoạn chat</h1><button id="toggle">Đã lưu trữ</button></header>
+    <input id="search" placeholder="Tìm kiếm" aria-label="Tìm kiếm">
+    <div id="stories"></div>
+    <div id="list"></div>
+    <div id="panel" hidden></div>
+    <nav><button class="on" id="tabChats"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3c5.200 0 9 3.600 9 8.300s-3.800 8.300-9 8.300c-1 0-2-.1-2.900-.4L5 21v-3.600c-1.300-1.500-2-3.600-2-6.100C3 6.600 6.800 3 12 3z"/></svg><br>Đoạn chat</button><button id="tabNoti"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.500a6.500 6.500 0 0 0-6.500 6.500v4L3.500 17h17l-2-4V9A6.500 6.500 0 0 0 12 2.500zM9.500 19a2.500 2.500 0 0 0 5 0z"/></svg><br>Thông báo</button><button id="tabMenu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><br>Menu</button></nav>
+  </section>
+  <section class="screen" id="chat" hidden>
+    <header><button id="back" aria-label="Quay lại">‹</button><div class="avatar online" id="chatAvatar"></div><h2 id="name"></h2><button id="voiceCall" class="callBtn" aria-label="Gọi thoại"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 3c.6-.2 1.3.1 1.5.7l1.4 3.4c.2.5.1 1.1-.4 1.500L7.600 10c1.3 2.800 3.600 5.100 6.400 6.400l1.400-1.5c.4-.4 1-.6 1.500-.4l3.4 1.4c.6.2.9.9.7 1.500l-.8 2.600c-.2.600-.8 1-1.4 1C10.500 21 3 13.500 3 5.200c0-.6.4-1.2 1-1.400z"/></svg></button><button id="videoCall" class="callBtn" aria-label="Gọi video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="3.5"/><path d="M17 10.5l3.600-2.600c.6-.4 1.4 0 1.4.8v6.600c0 .8-.8 1.2-1.4.8L17 13.500z"/></svg></button></header>
+    <div id="messages"></div>
+    <div id="replyBar" hidden><span id="replyText"></span><button type="button" id="replyCancel" aria-label="Hủy trả lời">✕</button></div>
+    <form id="form">
+      <input id="input" placeholder="Aa" autocomplete="off" aria-label="Tin nhắn">
+      <button id="send" aria-label="Gửi">👍</button>
+    </form>
+  </section>
+</div>
+<div id="peek" hidden role="dialog" aria-modal="true" aria-labelledby="peekName">
+  <div class="card"><h2 id="peekName"></h2><div id="peekMessages"></div></div>
+  <div class="card"><button id="peekPin"></button><button id="peekOpen">Mở cuộc trò chuyện</button><button id="peekClose">Đóng</button></div>
+</div>
+<div class="full" id="composer" hidden>
+  <button id="composerClose">Hủy</button>
+  <textarea id="storyText" placeholder="Bạn đang nghĩ gì?" maxlength="200" aria-label="Nội dung tin"></textarea>
+  <label>Thêm ảnh: <input type="file" id="photo" accept="image/*"></label>
+  <img id="storyPreview" alt="Ảnh đã chọn" hidden>
+  <small>Tin chỉ hiển thị trên máy này.</small>
+  <button id="post">Đăng tin</button>
+</div>
+<div class="full" id="viewer" hidden>
+  <strong id="viewerName"></strong>
+  <div class="stage" id="stage"></div>
+  <button id="deleteStory">Xóa tin này</button>
+  <button id="viewerClose">Đóng</button>
+</div>
+<div id="menu" hidden role="dialog" aria-modal="true">
+  <div class="reacts" id="menuReacts"></div>
+  <div class="card"><div id="menuText"></div><div id="menuActions"></div></div>
+</div>
+<div class="full" id="call" hidden role="dialog" aria-modal="true">
+  <div><div class="avatar" id="callAvatar"></div><h2 id="callName"></h2><div id="callState"></div></div>
+  <video id="selfView" autoplay muted playsinline hidden></video>
+  <div id="callNote">Cuộc gọi mô phỏng, chưa kết nối với người thật</div>
+  <div id="callActions"><button id="camToggle"></button><button id="micToggle"></button><button id="speakerToggle"></button><button id="hangUp"></button></div>
+</div>
+<div class="full" id="auth">
+  <h1>Nhắn Nhanh</h1>
+  <form id="authForm" style="display:flex;flex-direction:column;gap:12px">
+    <input class="field" id="authUser" placeholder="Tên đăng nhập" autocomplete="username" autocapitalize="none" maxlength="20" required aria-label="Tên đăng nhập">
+    <input class="field" id="authName" placeholder="Tên hiển thị" autocomplete="name" maxlength="30" hidden aria-label="Tên hiển thị">
+    <input class="field" id="authPass" type="password" placeholder="Mật khẩu" autocomplete="current-password" maxlength="100" required aria-label="Mật khẩu">
+    <div id="authError" role="alert"></div>
+    <button id="authSubmit">Đăng nhập</button>
+  </form>
+  <button id="authSwitch" type="button">Chưa có tài khoản? Đăng ký</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const TOKEN_KEY = 'nhan-nhanh-token';
+let token = '';
+try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch {}
+$('auth').hidden = !!token;
+let account = null;                       // {username, name} của người đang đăng nhập
+let chats = [];                           // [{id, name, online, unread, messages:[...]}]
+let prefs = {archived:{}, pinned:{}, hidden:[]}; // lưu riêng trên máy này
+const prefsKey = () => 'nn-prefs-' + account.username;
+let current = null;
+let showArchived = false;
+const typing = new Set();
+
+const save = () => {
+  if (!account) return;
+  prefs.archived = {}; prefs.pinned = {};
+  chats.forEach(c => { if (c.archived) prefs.archived[c.id] = 1; if (c.pinned) prefs.pinned[c.id] = 1; });
+  try { localStorage.setItem(prefsKey(), JSON.stringify(prefs)); } catch {}
+};
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch('/api/' + path, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers: {'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})},
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+  } catch { throw new Error('Không kết nối được máy chủ'); }
+  let d = {};
+  try { d = await r.json(); } catch {}
+  if (r.status === 401 && token) { try { localStorage.removeItem(TOKEN_KEY); } catch {} location.reload(); }
+  if (!r.ok) throw new Error(d.error || 'Có lỗi xảy ra');
+  return d;
+}
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const lastAt = c => c.messages.at(-1)?.at || 0;
+const toMsg = m => ({id:m.id, me:m.from === account.username, text:m.text, reply:m.reply, at:m.at,
+  reacts:m.reacts || {}, react:Object.values(m.reacts || {}).join(''), read:!!m.readAt});
+function chatFor(u) {
+  let c = chats.find(x => x.id === u.username);
+  if (!c) {
+    c = {id:u.username, name:u.name, online:!!u.online, unread:0, messages:[], archived:!!prefs.archived[u.username], pinned:!!prefs.pinned[u.username]};
+    chats.push(c);
+  }
+  c.name = u.name;
+  if (u.online !== undefined) c.online = !!u.online;
+  return c;
+}
+const time = t => new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+
+let userHits = [], userTimer;
+function findUsers(q) {
+  clearTimeout(userTimer);
+  if (q.length < 2) { if (userHits.length) { userHits = []; renderList(true); } return; }
+  userTimer = setTimeout(async () => {
+    try {
+      const d = await api('users?q=' + encodeURIComponent(q));
+      if ($('search').value.trim().toLowerCase() !== q) return;
+      userHits = d.users.filter(u => !chats.some(c => c.id === u.username));
+      renderList(true);
+    } catch {}
+  }, 250);
+}
+function renderList(skipFetch) {
+  const q = $('search').value.trim().toLowerCase();
+  if (!q) userHits = [];
+  $('list').replaceChildren(...chats.filter(c => !!c.archived === showArchived && c.name.toLowerCase().includes(q)).sort((a, b) => (!!b.pinned - !!a.pinned) || lastAt(b) - lastAt(a)).map(c => {
+    const last = c.messages.at(-1) || {text:'Chưa có tin nhắn', at:null};
+    const row = el('button','row' + (c.unread ? ' unread' : ''));
+    const info = el('div','info');
+    info.append(el('strong','',(c.pinned ? '📌 ' : '') + c.name), el('div','preview',(last.me ? 'Bạn: ' : '') + last.text));
+    row.append(el('div','avatar' + (c.online ? ' on' : ''), c.name[0]), info, el('span','time',last.at ? time(last.at) : ''));
+    let timer, held = false, x = 0, y = 0, dx = 0, down = false, swiped = false;
+    const cancel = () => clearTimeout(timer);
+    const wrap = el('div','swipe');
+    const action = el('span','action',showArchived ? 'Bỏ lưu trữ' : 'Lưu trữ');
+    action.hidden = true;
+    const toggleArchive = () => { c.archived = !showArchived; save(); renderList(); };
+    row.onpointerdown = e => {
+      if (e.button !== 0) return;
+      held = swiped = false; down = true; dx = 0; x = e.clientX; y = e.clientY;
+      cancel();
+      timer = setTimeout(() => { held = true; down = false; peek(c); }, 450);
+    };
+    row.onpointermove = e => {
+      if (!down) return;
+      const mx = e.clientX - x, my = e.clientY - y;
+      if (Math.hypot(mx, my) > 10) cancel();
+      if (!swiped && Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) {
+        swiped = true;
+        row.setPointerCapture(e.pointerId);
+      }
+      if (swiped) {
+        dx = Math.min(0, mx);
+        action.hidden = false;
+        row.style.transform = `translateX(${dx}px)`;
+      }
+    };
+    const end = e => {
+      cancel();
+      if (!down) return;
+      down = false;
+      if (e.type === 'pointerup' && dx < -100) return toggleArchive();
+      row.style.transform = '';
+    };
+    row.onpointerup = row.onpointercancel = end;
+    row.onpointerleave = e => { if (!swiped) { cancel(); down = false; } };
+    row.oncontextmenu = e => { e.preventDefault(); cancel(); held = true; peek(c); };
+    row.onclick = e => {
+      if ((held || swiped) && e.detail) { held = swiped = false; return; }
+      open(c);
+    };
+    wrap.append(action, row);
+    return wrap;
+  }));
+  if (userHits.length) {
+    $('list').append(el('div','sectionTitle','Người dùng khác'), ...userHits.map(u => {
+      const row = el('button','row');
+      const info = el('div','info');
+      info.append(el('strong','',u.name), el('div','preview','@' + u.username));
+      row.append(el('div','avatar' + (u.online ? ' on' : ''), u.name[0]), info);
+      row.onclick = () => { const c = chatFor(u); $('search').value = ''; userHits = []; renderList(true); open(c); };
+      return row;
+    }));
+  }
+  if (!skipFetch) findUsers(q);
+}
+function renderChat() {
+  const box = $('messages');
+  box.replaceChildren(...current.messages.map(m => {
+    const b = el('div','bubble ' + (m.me ? 'me' : 'them'), m.text);
+    b.title = time(m.at);
+    if (m.reply) b.prepend(el('span','quote',m.reply));
+    if (m.react) b.dataset.react = m.react;
+    let timer;
+    const cancel = () => clearTimeout(timer);
+    b.onpointerdown = () => { cancel(); timer = setTimeout(() => showMenu(m, b), 450); };
+    b.onpointerup = b.onpointerleave = b.onpointercancel = cancel;
+    b.oncontextmenu = e => { e.preventDefault(); cancel(); showMenu(m, b); };
+    return b;
+  }));
+  const last = current.messages.at(-1);
+  if (last && last.me && !last.local) box.append(el('div','status', last.read ? 'Đã xem' : 'Đã gửi'));
+  if (typing.has(current)) box.append(el('div','typing','Đang nhập...'));
+  box.scrollTop = box.scrollHeight;
+}
+let peeked = null, peekedAt = 0;
+function peek(c) {
+  peeked = c;
+  peekedAt = Date.now();
+  $('peekName').textContent = c.name;
+  $('peekPin').textContent = c.pinned ? 'Bỏ ghim' : 'Ghim đoạn chat';
+  $('peekMessages').replaceChildren(...c.messages.map(m => el('div','bubble ' + (m.me ? 'me' : 'them'), m.text)));
+  $('peek').hidden = false;
+  $('peekMessages').scrollTop = $('peekMessages').scrollHeight;
+}
+const closePeek = () => { $('peek').hidden = true; };
+// bỏ qua cú click sinh ra khi vừa thả tay sau lúc giữ
+$('peek').onclick = e => { if (e.target === $('peek') && Date.now() - peekedAt > 600) closePeek(); };
+$('peekClose').onclick = closePeek;
+$('peekPin').onclick = () => {
+  peeked.pinned = !peeked.pinned;
+  save();
+  renderList();
+  closePeek();
+};
+$('peekOpen').onclick = () => { closePeek(); open(peeked); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePeek(); });
+let replyTo = '', menuAt = 0;
+function setReply(text) {
+  replyTo = text;
+  $('replyBar').hidden = !text;
+  $('replyText').textContent = 'Trả lời: ' + text;
+}
+let lifted = null, closing = [];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const move = (node, frames, opts) => node.animate(frames, {easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards', ...opts, duration:calm.matches ? 1 : opts.duration});
+const closeMenu = () => {
+  const menu = $('menu');
+  if (menu.hidden || closing.length) return;
+  const bubble = lifted, text = $('menuText');
+  const dy = bubble && bubble.isConnected ? bubble.getBoundingClientRect().top - text.getBoundingClientRect().top : 0;
+  const out = {duration:200, fill:'forwards', easing:'ease-in-out'};
+  menu.style.pointerEvents = 'none';
+  closing = [
+    move(menu, [{background:'rgba(0,0,0,.4)'}, {background:'rgba(0,0,0,0)'}], out),
+    move(text, [{transform:'none'}, {transform:`translateY(${dy}px)`}], out),
+    move($('menuReacts'), [{opacity:1, transform:'none'}, {opacity:0, transform:'scale(.7)'}], out),
+    move($('menuActions'), [{transform:'none'}, {transform:'translateY(100%)'}], out)
+  ];
+  closing[0].onfinish = () => {
+    menu.hidden = true;
+    menu.style.pointerEvents = '';
+    closing.forEach(x => x.cancel());
+    closing = [];
+    if (bubble) bubble.style.visibility = '';
+    lifted = null;
+  };
+};
+function animateOpen(bubble) {
+  const text = $('menuText'), reacts = $('menuReacts');
+  const dy = bubble.getBoundingClientRect().top - text.getBoundingClientRect().top;
+  move($('menu'), [{background:'rgba(0,0,0,0)'}, {background:'rgba(0,0,0,.4)'}], {duration:280});
+  move(text, [{transform:`translateY(${dy}px)`}, {transform:'none'}], {duration:380});
+  move(reacts, [{opacity:0, transform:'translateY(14px) scale(.6)'}, {opacity:1, transform:'none'}], {duration:360, easing:'cubic-bezier(.34,1.4,.64,1)'});
+  [...reacts.children].forEach((btn, i) => move(btn, [{opacity:0, transform:'translateY(10px) scale(.3)'}, {opacity:1, transform:'none'}], {duration:300, delay:60 + i * 30, easing:'cubic-bezier(.34,1.5,.64,1)'}));
+  move($('menuActions'), [{transform:'translateY(100%)'}, {transform:'none'}], {duration:360});
+}
+function keepScroll() {
+  const top = $('messages').scrollTop;
+  renderChat();
+  $('messages').scrollTop = top;
+  renderList();
+}
+function copyText(text) {
+  const fallback = () => {
+    const t = el('textarea'); t.value = text; document.body.append(t); t.select();
+    if (!document.execCommand('copy')) alert('Không sao chép được.');
+    t.remove();
+  };
+  navigator.clipboard ? navigator.clipboard.writeText(text).catch(fallback) : fallback();
+}
+const action = (label, fn, cls = '') => {
+  const b = el('button',cls,label);
+  b.onclick = fn;
+  return b;
+};
+function showMenu(m, bubble) {
+  const chat = current;
+  if (closing.length) closing[0].finish(), closing[0].onfinish();
+  menuAt = Date.now();
+  $('menuText').textContent = m.text;
+  $('menuReacts').replaceChildren(...['❤️','😆','😮','😢','😠','👍'].map(icon => action(icon, () => {
+    closeMenu();
+    const next = (m.reacts?.[account.username] || '') === icon ? '' : icon;
+    if (m.local) { m.react = next; keepScroll(); return; }
+    api('react', {id:m.id, react:next}).then(d => setReacts(m, d.reacts)).catch(e => alert(e.message));
+  })));
+  const main = () => $('menuActions').classList.add('bar') || $('menuActions').replaceChildren(
+    action('↩️\nTrả lời', () => { closeMenu(); setReply(m.text); $('input').focus(); }),
+    action('📋\nSao chép', () => { copyText(m.text); closeMenu(); }),
+    action('🗑️\nXóa', () => {
+      if (!confirm('Xóa tin nhắn này khỏi máy bạn? Người kia vẫn thấy tin này.')) return;
+      chat.messages.splice(chat.messages.indexOf(m), 1);
+      if (!m.local) prefs.hidden.push(m.id);
+      save(); closeMenu(); keepScroll();
+    }, 'danger'),
+    action('⋯\nKhác', more)
+  );
+  const more = () => $('menuActions').classList.remove('bar') || $('menuActions').replaceChildren(
+    ...chats.filter(c => c !== chat).map(c => action('➡️ Chuyển tiếp cho ' + c.name, () => {
+      closeMenu();
+      api('send', {to:c.id, text:m.text}).then(d => onMessage(d.message)).catch(e => alert(e.message));
+    })),
+    action('🕒 Xem giờ gửi', () => { alert('Gửi lúc ' + new Date(m.at).toLocaleString('vi-VN')); }),
+    action('‹ Quay lại', main)
+  );
+  main();
+  $('menu').hidden = false;
+  placeNear(bubble, m.me);
+  animateOpen(bubble);
+  lifted = bubble;
+  bubble.style.visibility = 'hidden'; // ẩn bản gốc để không thấy hai tin
+}
+// đặt bản sao tin nhắn đúng chỗ cũ, hàng cảm xúc nằm sát bên trên
+function placeNear(bubble, mine) {
+  const r = bubble.getBoundingClientRect(), text = $('menuText'), reacts = $('menuReacts');
+  text.className = mine ? 'me' : '';
+  text.textContent = bubble.textContent;
+  const limit = innerHeight - $('menuActions').offsetHeight - 8;
+  const h = Math.min(r.height, limit - reacts.offsetHeight - 20);
+  const top = Math.max(reacts.offsetHeight + 16, Math.min(r.top, limit - h));
+  Object.assign(text.style, {left:r.left + 'px', top:top + 'px', width:r.width + 'px', height:h + 'px'});
+  const w = reacts.offsetWidth;
+  const left = Math.max(8, Math.min(mine ? r.right - w : r.left, innerWidth - w - 8));
+  Object.assign(reacts.style, {left:left + 'px', top:(top - reacts.offsetHeight - 8) + 'px'});
+}
+$('menu').onclick = e => { if (e.target === $('menu') && Date.now() - menuAt > 600) closeMenu(); };
+$('replyCancel').onclick = () => setReply('');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+let calling = null;
+const mmss = n => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+function startCall(video) {
+  if (calling || !current) return;
+  const session = calling = {chat:current, video, seconds:0, connected:false, stream:null};
+  $('callAvatar').textContent = current.name[0];
+  $('callName').textContent = current.name;
+  $('callState').textContent = video ? 'Đang gọi video...' : 'Đang gọi...';
+  $('selfView').hidden = true;
+  $('selfView').removeAttribute('poster');
+  $('selfView').style.transform = '';
+  $('selfView').style.left = $('selfView').style.top = $('selfView').style.right = '';
+  $('camToggle').hidden = true;
+  control('camToggle', false, '📷\nTắt camera');
+  control('micToggle', false, '🎤\nTắt mic');
+  control('speakerToggle', false, '🔈\nLoa ngoài');
+  $('hangUp').innerHTML = "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><g transform=\"rotate(135 12 12)\"><path d=\"M6.6 3c.6-.2 1.3.1 1.5.7l1.4 3.4c.2.5.1 1.1-.4 1.500L7.600 10c1.3 2.800 3.600 5.100 6.400 6.400l1.400-1.5c.4-.4 1-.6 1.500-.4l3.4 1.4c.6.2.9.9.7 1.500l-.8 2.600c-.2.600-.8 1-1.4 1C10.500 21 3 13.500 3 5.200c0-.6.4-1.2 1-1.400z\"/></g></svg>";
+  $('hangUp').title = 'Kết thúc';
+  $('hangUp').setAttribute('aria-label', 'Kết thúc');
+  listen(session);
+  $('call').hidden = false;
+  session.wait = setTimeout(() => {
+    session.connected = true;
+    $('callState').textContent = '0:00';
+    session.tick = setInterval(() => $('callState').textContent = mmss(++session.seconds), 1000);
+  }, 2000);
+  if (!video) return;
+  const fail = () => { if (calling === session) $('callNote').textContent = 'Không mở được camera. Cuộc gọi mô phỏng.'; };
+  if (!navigator.mediaDevices?.getUserMedia) return fail();
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}}).then(stream => {
+    if (calling !== session) return stream.getTracks().forEach(t => t.stop()); // đã cúp máy
+    session.stream = stream;
+    $('selfView').srcObject = stream;
+    $('selfView').hidden = false;
+    $('camToggle').hidden = false;
+  }).catch(fail);
+}
+// tắt camera: giữ nguyên khung, thay hình bằng ảnh đại diện của bạn
+function showSelf(on) {
+  const v = $('selfView');
+  v.style.transform = on ? '' : 'none';
+  if (on) {
+    v.removeAttribute('poster');
+    v.srcObject = calling.stream;
+    return;
+  }
+  const cv = el('canvas'), c = cv.getContext('2d');
+  cv.width = 192; cv.height = 272;
+  const draw = img => {
+    c.fillStyle = '#2b2636'; c.fillRect(0, 0, 192, 272);
+    c.save(); c.beginPath(); c.arc(96, 136, 60, 0, Math.PI * 2); c.clip();
+    c.fillStyle = '#6c4cf1'; c.fillRect(36, 76, 120, 120);
+    if (img) c.drawImage(img, 36, 76, 120, 120);
+    else {
+      c.fillStyle = '#fff'; c.font = '600 56px system-ui,sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(me.name[0], 96, 138);
+    }
+    c.restore();
+    v.poster = cv.toDataURL();
+  };
+  v.srcObject = null;
+  draw();
+  if (me.photo) {
+    const img = new Image();
+    img.onload = () => { if (!v.srcObject) draw(img); };
+    img.src = me.photo;
+  }
+}
+const ICONS = {"📷": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"3.5\"/><path d=\"M17 10.5l3.600-2.600c.6-.4 1.4 0 1.4.8v6.600c0 .8-.8 1.2-1.4.8L17 13.500z\"/></svg>", "📷off": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"3.5\"/><path d=\"M17 10.5l3.600-2.600c.6-.4 1.4 0 1.4.8v6.600c0 .8-.8 1.2-1.4.8L17 13.500z\"/><path d=\"M4 4l16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>", "🎤": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"8.500\" y=\"2\" width=\"7\" height=\"12\" rx=\"3.500\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>", "🔇": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"8.500\" y=\"2\" width=\"7\" height=\"12\" rx=\"3.500\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M4 4l16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>", "🚫": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><rect x=\"8.500\" y=\"2\" width=\"7\" height=\"12\" rx=\"3.500\"/><path d=\"M5 11a7 7 0 0 0 14 0M12 18v3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M4 4l16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>", "🔈": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 9h3.500L12 4.500v15L6.500 15H3z\"/><path d=\"M15.500 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8.500 8.500 0 0 1 0 11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>", "🔊": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M3 9h3.500L12 4.500v15L6.500 15H3z\"/><path d=\"M15.500 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8.500 8.500 0 0 1 0 11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg>"};
+function control(id, pressed, label) {
+  $(id).setAttribute('aria-pressed', pressed);
+  const [icon, text] = label.split('\n');
+  $(id).innerHTML = ICONS[id === 'camToggle' && pressed ? '📷off' : icon]; // chuỗi SVG cố định
+  $(id).title = text;
+  $(id).setAttribute('aria-label', text);
+}
+// mở mic để nút tắt mic tác động lên mic thật (không ghi âm, không gửi đi)
+function listen(session) {
+  navigator.mediaDevices?.getUserMedia({audio:true}).then(mic => {
+    if (calling !== session) return mic.getTracks().forEach(t => t.stop());
+    session.mic = mic;
+    mic.getAudioTracks().forEach(t => t.enabled = !session.muted);
+  }).catch(() => {
+    if (calling !== session) return;
+    $('micToggle').disabled = true;
+    control('micToggle', false, '🚫\nKhông có mic');
+  });
+  $('micToggle').disabled = false;
+}
+function endCall() {
+  const session = calling;
+  if (!session) return;
+  calling = null;
+  clearTimeout(session.wait);
+  clearInterval(session.tick);
+  session.stream?.getTracks().forEach(t => t.stop());
+  session.mic?.getTracks().forEach(t => t.stop());
+  $('selfView').srcObject = null;
+  $('call').hidden = true;
+  $('callNote').textContent = 'Cuộc gọi mô phỏng, chưa kết nối với người thật';
+  add(session.chat, true, (session.video ? '📹 Cuộc gọi video' : '📞 Cuộc gọi thoại') + ' · ' + (session.connected ? mmss(session.seconds) : 'đã hủy'));
+}
+$('voiceCall').onclick = () => startCall(false);
+$('videoCall').onclick = () => startCall(true);
+$('hangUp').onclick = endCall;
+$('micToggle').onclick = () => {
+  if (!calling) return;
+  calling.muted = !calling.muted;
+  calling.mic?.getAudioTracks().forEach(t => t.enabled = !calling.muted);
+  control('micToggle', calling.muted, calling.muted ? '🔇\nBật mic' : '🎤\nTắt mic');
+};
+$('speakerToggle').onclick = () => {
+  if (!calling) return;
+  calling.speaker = !calling.speaker; // trình duyệt không đổi được loa khi chưa có âm thanh thật
+  control('speakerToggle', calling.speaker, calling.speaker ? '🔊\nĐang bật loa' : '🔈\nLoa ngoài');
+};
+// kéo khung camera đi khắp màn hình gọi
+let grab = null;
+$('selfView').onpointerdown = e => {
+  const v = $('selfView');
+  grab = {x:e.clientX - v.offsetLeft, y:e.clientY - v.offsetTop};
+  v.setPointerCapture(e.pointerId);
+  e.preventDefault();
+};
+$('selfView').onpointermove = e => {
+  if (!grab) return;
+  const v = $('selfView'), box = $('call');
+  const clamp = (n, max) => Math.max(8, Math.min(n, max - 8));
+  v.style.right = 'auto';
+  v.style.left = clamp(e.clientX - grab.x, box.clientWidth - v.offsetWidth) + 'px';
+  v.style.top = clamp(e.clientY - grab.y, box.clientHeight - v.offsetHeight) + 'px';
+};
+$('selfView').onpointerup = $('selfView').onpointercancel = () => grab = null;
+$('camToggle').onclick = () => {
+  const track = calling?.stream?.getVideoTracks()[0];
+  if (!track) return;
+  track.enabled = !track.enabled;
+  control('camToggle', !track.enabled, track.enabled ? '📷\nTắt camera' : '📷\nBật camera');
+  showSelf(track.enabled);
+};
+function open(c) {
+  setReply('');
+  current = c;
+  $('name').textContent = c.name;
+  $('chatAvatar').textContent = c.name[0];
+  $('chatAvatar').className = 'avatar online' + (c.online ? ' on' : '');
+  syncSend();
+  $('home').hidden = true;
+  $('chat').hidden = false;
+  renderChat();
+  markRead(c);
+}
+// ghi chú chỉ lưu trên máy này (ví dụ nhật ký cuộc gọi mô phỏng), không gửi cho ai
+function add(chat, me, text) {
+  chat.messages.push({id:'local-' + Date.now(), me, text, at:Date.now(), local:true, reacts:{}, react:''});
+  if (current === chat) renderChat();
+  renderList(true);
+}
+function markRead(c) {
+  c.unread = 0;
+  if (!c.messages.some(m => !m.me && !m.read && !m.local)) return;
+  api('read', {peer:c.id}).then(() => c.messages.forEach(m => { if (!m.me) m.read = true; })).catch(() => {});
+}
+function setReacts(m, reacts) {
+  m.reacts = reacts || {};
+  m.react = Object.values(m.reacts).join('');
+  if (current) keepScroll();
+}
+function onMessage(m) {
+  if (!account) return;
+  const mine = m.from === account.username, peer = mine ? m.to : m.from;
+  const c = chats.find(x => x.id === peer);
+  if (!c) return sync().catch(() => {});      // người lạ nhắn lần đầu: tải lại danh sách
+  if (c.messages.some(x => x.id === m.id)) return;
+  c.messages.push(toMsg(m));
+  if (!mine) {
+    if (current === c && document.visibilityState === 'visible') markRead(c);
+    else c.unread = (c.unread || 0) + 1;
+  }
+  if (current === c) renderChat();
+  renderList(true);
+}
+async function sync(d) {
+  d = d || await api('sync');
+  account = d.me;
+  const drafts = chats.filter(c => !c.messages.length && !d.peers.some(p => p.username === c.id));
+  const openId = current?.id;
+  chats = [];
+  d.peers.forEach(chatFor);
+  drafts.forEach(c => chats.push(c));
+  d.messages.forEach(m => {
+    if (prefs.hidden.includes(m.id)) return;
+    const c = chats.find(x => x.id === (m.from === account.username ? m.to : m.from));
+    if (!c) return;
+    c.messages.push(toMsg(m));
+    if (m.to === account.username && !m.readAt) c.unread++;
+  });
+  chats.forEach(c => c.messages.sort((a, b) => a.at - b.at));
+  current = chats.find(c => c.id === openId) || null;
+  if (current) { current.unread = 0; renderChat(); }
+  renderList(true);
+}
+$('back').onclick = () => {
+  current = null;
+  renderList(true);
+  $('chat').hidden = true;
+  $('home').hidden = false;
+};
+$('search').oninput = () => renderList();
+function syncSend() { $('send').textContent = $('input').value.trim() ? 'Gửi' : '👍'; }
+$('input').oninput = syncSend;
+const bar = document.querySelector('nav');
+const tabs = [$('tabChats'), $('tabNoti'), $('tabMenu')];
+let tab = 0;
+function panelRow(icon, title, sub, onclick) {
+  const row = el('button','row');
+  const info = el('div','info');
+  info.append(el('strong','',title), el('div','preview',sub));
+  row.append(el('div','',icon), info);
+  row.onclick = onclick;
+  return row;
+}
+function selectTab(i) {
+  tab = i;
+  bar.style.setProperty('--i', i);
+  tabs.forEach((b, n) => b.classList.toggle('on', n === i));
+  if (showArchived) $('toggle').onclick();
+  $('title').textContent = ['Đoạn chat','Thông báo','Menu'][i];
+  ['search','stories','list','toggle'].forEach(id => $(id).hidden = i !== 0);
+  $('panel').hidden = i === 0;
+  if (i === 1) {
+    const items = [
+      ...chats.filter(c => !c.archived && c.messages.length && !c.messages.at(-1).me).map(c =>
+        panelRow('💬', c.name + ' đã nhắn cho bạn', c.messages.at(-1).text, () => { selectTab(0); open(c); })),
+      ...stories.filter(t => alive(t) && t.name !== 'Bạn').map(t =>
+        panelRow('⭕', t.name + ' đã đăng tin', time(t.at), () => view(t)))
+    ];
+    $('panel').replaceChildren(...(items.length ? items : [panelRow('🔕','Chưa có thông báo','')]));
+  }
+  if (i === 2) $('panel').replaceChildren(
+    profileRow(),
+    panelRow('⚙️','Cài đặt','Giao diện, dữ liệu', showSettings),
+    panelRow('🗄️','Đã lưu trữ','Xem đoạn chat đã lưu trữ', () => { selectTab(0); $('toggle').onclick(); })
+  );
+}
+tabs.forEach((b, i) => b.onclick = () => selectTab(i));
+// thu nhỏ và làm mờ dock trong lúc cuộn, dừng cuộn thì hiện lại
+let idle;
+const shrink = () => {
+  bar.classList.add('mini');
+  clearTimeout(idle);
+  idle = setTimeout(() => bar.classList.remove('mini'), 700);
+};
+['list','panel'].forEach(id => ['scroll','wheel','touchmove'].forEach(type => $(id).addEventListener(type, shrink, {passive:true})));
+bar.addEventListener('pointerdown', () => { clearTimeout(idle); bar.classList.remove('mini'); });
+
+// ---- Trang cá nhân và cài đặt ----
+const ME_KEY = 'nhan-nhanh-toi';
+let me = {name:'Bạn', photo:'', theme:''};
+try { me = {...me, ...JSON.parse(localStorage.getItem(ME_KEY))}; } catch {}
+const saveMe = () => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch { alert('Không lưu được, bộ nhớ có thể đã đầy.'); } };
+const applyTheme = () => document.documentElement.dataset.theme = me.theme;
+function myAvatar(cls = '') {
+  const a = el('div','avatar ' + cls, me.photo ? '' : me.name[0]);
+  if (me.photo) a.style.background = `center/cover url("${me.photo}")`;
+  return a;
+}
+function profileRow() {
+  const row = panelRow('', me.name, 'Trang cá nhân', showProfile);
+  row.firstChild.replaceWith(myAvatar('mine'));
+  return row;
+}
+function subPage(title, ...nodes) {
+  $('title').textContent = title;
+  const back = el('button','pageBtn','‹ Menu');
+  back.onclick = () => selectTab(2);
+  $('panel').replaceChildren(back, ...nodes);
+}
+function showProfile() {
+  const name = el('input','field');
+  name.value = me.name; name.maxLength = 30; name.setAttribute('aria-label','Tên hiển thị');
+  const file = el('input'); file.type = 'file'; file.accept = 'image/*';
+  const label = el('label','pageBtn','Đổi ảnh đại diện: '); label.append(file);
+  file.onchange = () => {
+    if (!file.files[0]) return;
+    const url = URL.createObjectURL(file.files[0]), img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height), cv = el('canvas');
+      cv.width = cv.height = 200;
+      cv.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 200, 200);
+      URL.revokeObjectURL(url);
+      me.photo = cv.toDataURL('image/jpeg', .85);
+      saveMe(); renderStories(); showProfile();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); alert('Không đọc được ảnh này.'); };
+    img.src = url;
+  };
+  const ok = el('button','pageBtn','Lưu tên');
+  ok.onclick = async () => {
+    try {
+      const d = await api('profile', {name:name.value.trim() || me.name});
+      account = d.me; me.name = d.me.name;
+      saveMe(); renderStories(); selectTab(2);
+    } catch (e) { alert(e.message); }
+  };
+  subPage('Trang cá nhân', myAvatar('big'), name, ok, label);
+}
+function showSettings() {
+  const themes = {'':'Theo máy', light:'Sáng', dark:'Tối'};
+  const theme = el('button','pageBtn','Giao diện: ' + themes[me.theme]);
+  theme.onclick = () => {
+    const keys = Object.keys(themes);
+    me.theme = keys[(keys.indexOf(me.theme) + 1) % keys.length];
+    saveMe(); applyTheme(); showSettings();
+  };
+  const wipe = el('button','pageBtn danger','Xóa toàn bộ dữ liệu');
+  wipe.onclick = () => {
+    if (!confirm('Xóa tin, ảnh đại diện và tùy chọn lưu trên máy này? Tin nhắn trên máy chủ vẫn còn.')) return;
+    try { [STORY_KEY, ME_KEY, prefsKey()].forEach(k => localStorage.removeItem(k)); } catch {}
+    location.reload();
+  };
+  const out = el('button','pageBtn','Đăng xuất');
+  out.onclick = async () => {
+    try { await api('logout', {}); } catch {}
+    try { localStorage.removeItem(TOKEN_KEY); } catch {}
+    location.reload();
+  };
+  subPage('Cài đặt', theme, out, wipe);
+}
+applyTheme();
+let startX = null, base = 0, step = 0, pos = 0, dragged = false;
+bar.onpointerdown = e => {
+  if (e.button !== 0) return;
+  startX = e.clientX;
+  dragged = false;
+  step = $('tabChats').offsetWidth + 6; // khoảng cách giữa hai mục
+  base = tab * step;
+};
+bar.onpointermove = e => {
+  if (startX === null) return;
+  const mx = e.clientX - startX;
+  if (!dragged && Math.abs(mx) < 6) return;
+  if (!dragged) {
+    dragged = true;
+    bar.setPointerCapture(e.pointerId);
+    bar.classList.add('dragging');
+  }
+  pos = Math.max(0, Math.min(step * 2, base + mx));
+  bar.style.setProperty('--x', pos + 'px');
+};
+bar.onpointerup = bar.onpointercancel = e => {
+  if (startX === null) return;
+  startX = null;
+  if (!dragged) return;
+  bar.classList.remove('dragging');
+  selectTab(e.type === 'pointerup' ? Math.round(pos / step) : tab);
+};
+// không tính cú click sinh ra sau khi kéo
+bar.addEventListener('click', e => {
+  if (dragged && e.detail) { e.stopPropagation(); dragged = false; }
+}, true);
+$('toggle').onclick = () => {
+  showArchived = !showArchived;
+  $('title').textContent = showArchived ? 'Đã lưu trữ' : 'Đoạn chat';
+  $('toggle').textContent = showArchived ? '‹ Đoạn chat' : 'Đã lưu trữ';
+  renderList();
+};
+$('form').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('input').value.trim() || '👍';
+  const chat = current, reply = replyTo;
+  $('input').value = '';
+  syncSend();
+  setReply('');
+  try {
+    const d = await api('send', {to:chat.id, text, reply});
+    onMessage(d.message);
+  } catch (err) {
+    alert(err.message);
+    if (current === chat) { $('input').value = text; syncSend(); }
+  }
+};
+// ---- Tin (tồn tại 24 giờ) ----
+const STORY_KEY = 'nhan-nhanh-tin';
+let stories = [];
+try { stories = JSON.parse(localStorage.getItem(STORY_KEY)) || stories; } catch {}
+let photoData = '', viewing = null;
+const alive = s => Date.now() - s.at < 864e5;
+const saveStories = () => {
+  try { localStorage.setItem(STORY_KEY, JSON.stringify(stories)); return true; } catch { return false; }
+};
+function renderStories() {
+  stories = stories.filter(alive);
+  const item = (letter, label, cls, onclick) => {
+    const b = el('button','story ' + cls);
+    b.append(el('div','avatar',letter), el('span','',label));
+    b.onclick = onclick;
+    return b;
+  };
+  $('stories').replaceChildren(
+    item('B','Tạo tin','new',openComposer),
+    ...stories.slice().reverse().map(s => item(s.name[0], s.name, '', () => view(s)))
+  );
+  decorateMine();
+}
+function decorateMine() {
+  const a = $('stories').querySelector('.story.new .avatar');
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem('nhan-nhanh-toi')) || {}; } catch {}
+  if (m.photo) { a.textContent = ''; a.style.background = `center/cover url("${m.photo}")`; }
+  else if (m.name) a.textContent = m.name[0];
+}
+function openComposer() {
+  $('storyText').value = $('photo').value = photoData = '';
+  $('storyPreview').hidden = true;
+  $('composer').hidden = false;
+}
+$('composerClose').onclick = () => $('composer').hidden = true;
+$('photo').onchange = () => {
+  const file = $('photo').files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    // thu nhỏ để lưu được trong trình duyệt
+    const k = Math.min(1, 720 / Math.max(img.width, img.height));
+    const cv = el('canvas');
+    cv.width = img.width * k; cv.height = img.height * k;
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    photoData = cv.toDataURL('image/jpeg', .8);
+    $('storyPreview').src = photoData;
+    $('storyPreview').hidden = false;
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert('Không đọc được ảnh này.'); };
+  img.src = url;
+};
+$('post').onclick = () => {
+  const text = $('storyText').value.trim();
+  if (!text && !photoData) return alert('Hãy nhập chữ hoặc chọn ảnh.');
+  stories.push({name:'Bạn', text, photo:photoData, at:Date.now()});
+  if (!saveStories()) alert('Bộ nhớ đầy, tin này sẽ mất khi tải lại trang.');
+  $('composer').hidden = true;
+  renderStories();
+};
+function view(s) {
+  if (!alive(s)) return renderStories();
+  viewing = s;
+  $('viewerName').textContent = s.name + ' · ' + time(s.at);
+  const parts = [];
+  if (s.photo) { const img = el('img'); img.src = s.photo; img.alt = 'Ảnh trong tin'; parts.push(img); }
+  if (s.text) parts.push(el('div','',s.text));
+  $('stage').replaceChildren(...parts);
+  $('deleteStory').hidden = s.name !== 'Bạn';
+  $('viewer').hidden = false;
+}
+$('viewerClose').onclick = () => $('viewer').hidden = true;
+$('deleteStory').onclick = () => {
+  stories = stories.filter(s => s !== viewing);
+  saveStories();
+  $('viewer').hidden = true;
+  renderStories();
+};
+renderStories();
+
+// ---- Đăng nhập ----
+let registering = false;
+function setMode(reg) {
+  registering = reg;
+  $('authName').hidden = !reg;
+  $('authPass').autocomplete = reg ? 'new-password' : 'current-password';
+  $('authSubmit').textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+  $('authSwitch').textContent = reg ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Đăng ký';
+  $('authError').textContent = '';
+}
+$('authSwitch').onclick = () => setMode(!registering);
+$('authForm').onsubmit = async e => {
+  e.preventDefault();
+  $('authSubmit').disabled = true;
+  $('authError').textContent = '';
+  try {
+    const d = await api(registering ? 'register' : 'login', {username:$('authUser').value, name:$('authName').value, password:$('authPass').value});
+    token = d.token;
+    try { localStorage.setItem(TOKEN_KEY, token); } catch {}
+    $('authPass').value = '';
+    await start(d.me);
+  } catch (err) { $('authError').textContent = err.message; }
+  $('authSubmit').disabled = false;
+};
+
+// ---- Thời gian thực ----
+let events = null;
+function connect() {
+  if (events) events.close();
+  let first = true;
+  events = new EventSource('/api/stream?token=' + encodeURIComponent(token));
+  events.onopen = () => { if (!first) sync().catch(() => {}); first = false; }; // bù tin lỡ khi mất mạng
+  events.addEventListener('message', e => onMessage(JSON.parse(e.data)));
+  events.addEventListener('react', e => {
+    const d = JSON.parse(e.data);
+    for (const c of chats) { const m = c.messages.find(x => x.id === d.id); if (m) return setReacts(m, d.reacts); }
+  });
+  events.addEventListener('read', e => {
+    const d = JSON.parse(e.data), ids = new Set(d.ids);
+    chats.forEach(c => c.messages.forEach(m => { if (ids.has(m.id)) m.read = true; }));
+    if (current) keepScroll();
+  });
+  events.addEventListener('presence', e => {
+    const d = JSON.parse(e.data), c = chats.find(x => x.id === d.username);
+    if (!c) return;
+    c.online = d.online;
+    if (current === c) $('chatAvatar').className = 'avatar online' + (d.online ? ' on' : '');
+    renderList(true);
+  });
+  events.onerror = () => {
+    if (events.readyState !== EventSource.CLOSED) return; // trình duyệt tự nối lại
+    api('sync').then(() => setTimeout(connect, 3000)).catch(() => setTimeout(connect, 5000)); // 401 thì api() tự đăng xuất
+  };
+}
+async function start(user, data) {
+  account = user;
+  try { prefs = {archived:{}, pinned:{}, hidden:[], ...JSON.parse(localStorage.getItem(prefsKey()))}; } catch {}
+  if (me.username !== user.username) me.photo = '';
+  me.username = user.username; me.name = user.name;
+  saveMe();
+  await sync(data);
+  renderStories();
+  connect();
+  $('auth').hidden = true;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && current) markRead(current);
+});
+if (token) {
+  api('sync').then(d => start(d.me, d)).catch(err => {
+    $('authError').textContent = err.message;
+    $('auth').hidden = false;
+  });
+}
+</script>
+</body>
+</html>
